@@ -105,6 +105,31 @@ class SettingsManager(private val sharedPreferences: SharedPreferences) {
     private val _crossfadeSeconds = MutableStateFlow(sharedPreferences.getInt("crossfade_seconds", 5))
     val crossfadeSeconds: StateFlow<Int> = _crossfadeSeconds.asStateFlow()
 
+    // Skip / fast-forward friction
+    private val _skipWaitSeconds = MutableStateFlow(
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.clampWait(sharedPreferences.getInt(com.akshay.musicplayer.media.service.SkipFrictionPrefs.KEY_WAIT_SECONDS, com.akshay.musicplayer.media.service.SkipFrictionPrefs.DEFAULT_WAIT_SECONDS))
+    )
+    val skipWaitSeconds: StateFlow<Int> = _skipWaitSeconds.asStateFlow()
+
+    private val _freeSkipPercent = MutableStateFlow(
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.clampPercent(sharedPreferences.getInt(com.akshay.musicplayer.media.service.SkipFrictionPrefs.KEY_FREE_SKIP_PERCENT, com.akshay.musicplayer.media.service.SkipFrictionPrefs.DEFAULT_FREE_SKIP_PERCENT))
+    )
+    val freeSkipPercent: StateFlow<Int> = _freeSkipPercent.asStateFlow()
+
+    fun setSkipWaitSeconds(seconds: Int) {
+        val value = com.akshay.musicplayer.media.service.SkipFrictionPrefs.clampWait(seconds)
+        _skipWaitSeconds.value = value
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.setWaitSeconds(value)
+        sharedPreferences.edit().putInt(com.akshay.musicplayer.media.service.SkipFrictionPrefs.KEY_WAIT_SECONDS, value).apply()
+    }
+
+    fun setFreeSkipPercent(percent: Int) {
+        val value = com.akshay.musicplayer.media.service.SkipFrictionPrefs.clampPercent(percent)
+        _freeSkipPercent.value = value
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.setFreeSkipPercent(value)
+        sharedPreferences.edit().putInt(com.akshay.musicplayer.media.service.SkipFrictionPrefs.KEY_FREE_SKIP_PERCENT, value).apply()
+    }
+
     // Layout & Theme Preferences
 
     private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -296,5 +321,9 @@ class SettingsManager(private val sharedPreferences: SharedPreferences) {
         _isBitPerfectEnabled.value = sharedPreferences.getBoolean("bit_perfect_mode", false)
         _crossfadeEnabled.value = sharedPreferences.getBoolean("crossfade_enabled", false)
         _crossfadeSeconds.value = sharedPreferences.getInt("crossfade_seconds", 5)
+        _skipWaitSeconds.value = com.akshay.musicplayer.media.service.SkipFrictionPrefs.clampWait(sharedPreferences.getInt(com.akshay.musicplayer.media.service.SkipFrictionPrefs.KEY_WAIT_SECONDS, com.akshay.musicplayer.media.service.SkipFrictionPrefs.DEFAULT_WAIT_SECONDS))
+        _freeSkipPercent.value = com.akshay.musicplayer.media.service.SkipFrictionPrefs.clampPercent(sharedPreferences.getInt(com.akshay.musicplayer.media.service.SkipFrictionPrefs.KEY_FREE_SKIP_PERCENT, com.akshay.musicplayer.media.service.SkipFrictionPrefs.DEFAULT_FREE_SKIP_PERCENT))
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.setWaitSeconds(_skipWaitSeconds.value)
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.setFreeSkipPercent(_freeSkipPercent.value)
     }
 }

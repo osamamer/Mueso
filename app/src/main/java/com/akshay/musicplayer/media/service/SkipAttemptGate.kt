@@ -43,8 +43,10 @@ data class SkipCountdown(
  * State lives only in memory, so a fresh app start is never blocked.
  */
 object SkipAttemptGate {
-    const val COUNTDOWN_MS = 5_000L
-    const val FREE_SKIP_FRACTION = 0.50
+    /** How long a skip is held back; set in Settings (see [SkipFrictionPrefs]). */
+    val COUNTDOWN_MS: Long get() = SkipFrictionPrefs.waitMs
+    /** Fraction of a song that must really be played to skip freely; set in Settings. */
+    val FREE_SKIP_FRACTION: Double get() = SkipFrictionPrefs.freeSkipFraction
     const val EARLY_FREE_SKIP_MS = 10_000L
     const val LONG_TRACK_MS = 10 * 60_000L
     const val LONG_TRACK_FREE_SKIP_MS = 7 * 60_000L
@@ -56,7 +58,7 @@ object SkipAttemptGate {
     fun isPlayedEnoughToSkip(positionMs: Long, durationMs: Long): Boolean {
         if (positionMs <= 0L || durationMs <= 0L) return false
         val played = RewindGate.naturalPositionMs(positionMs)
-        if (played > durationMs * FREE_SKIP_FRACTION) return true
+        if (played >= durationMs * FREE_SKIP_FRACTION) return true
         return durationMs > LONG_TRACK_MS && played > LONG_TRACK_FREE_SKIP_MS
     }
 
@@ -97,7 +99,7 @@ object SkipAttemptGate {
         pausedAtElapsedMs = null
     }
 
-    /** Call when playback of [trackKey] pauses; the 5-second clock starts now. */
+    /** Call when playback of [trackKey] pauses; the countdown clock starts now. */
     @Synchronized
     fun onTrackPaused(trackKey: String) {
         if (trackKey.isBlank() || engagedTrackKey != trackKey) return
@@ -151,7 +153,7 @@ object SkipAttemptGate {
                 _countdown.value = null
                 return false
             }
-            // Paused recently: only wait out what's left of the 5 seconds since the pause.
+            // Paused recently: only wait out what's left of the wait since the pause.
             val existingDeadline = _countdown.value?.takeIf { it.trackKey == currentTrackKey }?.deadlineElapsedMs
             val deadline = if (existingDeadline != null) minOf(existingDeadline, pauseDeadline) else pauseDeadline
             _countdown.value = SkipCountdown(currentTrackKey, deadline, COUNTDOWN_MS)

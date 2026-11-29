@@ -1,6 +1,8 @@
 @file:Suppress("DEPRECATION")
 package com.akshay.musicplayer.ui.screens
 
+import com.akshay.musicplayer.media.service.SkipFrictionPrefs
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -117,6 +119,8 @@ fun SettingsScreen(
     val isBitPerfectEnabled by viewModel.isBitPerfectEnabled.collectAsState()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsState()
     val crossfadeSeconds by viewModel.crossfadeSeconds.collectAsState()
+    val skipWaitSeconds by viewModel.skipWaitSeconds.collectAsState()
+    val freeSkipPercent by viewModel.freeSkipPercent.collectAsState()
 
     var showSpotifyImport by remember { mutableStateOf(false) }
     var showAboutPage by remember { mutableStateOf(false) }
@@ -390,6 +394,32 @@ fun SettingsScreen(
                             isDarkMode = isDarkMode,
                             accentColor = accentColor,
                             onCheckedChange = { viewModel.setHighRefreshRate(it) }
+                        )
+                        HorizontalDivider(color = dividerColor)
+                        SkipFrictionSlider(
+                            title = "Skip & Fast-Forward Wait",
+                            description = "How long a skip or fast-forward is held back before it goes through",
+                            valueLabel = "${skipWaitSeconds}s",
+                            value = skipWaitSeconds.toFloat(),
+                            valueRange = SkipFrictionPrefs.MIN_WAIT_SECONDS.toFloat()..SkipFrictionPrefs.MAX_WAIT_SECONDS.toFloat(),
+                            steps = SkipFrictionPrefs.MAX_WAIT_SECONDS - SkipFrictionPrefs.MIN_WAIT_SECONDS - 1,
+                            onValueChange = { viewModel.setSkipWaitSeconds(kotlin.math.round(it).toInt()) },
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            textSub = textSub
+                        )
+                        HorizontalDivider(color = dividerColor)
+                        SkipFrictionSlider(
+                            title = "Free Skip Threshold",
+                            description = "Skip without waiting once this much of the song has really been played",
+                            valueLabel = "$freeSkipPercent%",
+                            value = freeSkipPercent.toFloat(),
+                            valueRange = SkipFrictionPrefs.MIN_FREE_SKIP_PERCENT.toFloat()..SkipFrictionPrefs.MAX_FREE_SKIP_PERCENT.toFloat(),
+                            steps = (SkipFrictionPrefs.MAX_FREE_SKIP_PERCENT - SkipFrictionPrefs.MIN_FREE_SKIP_PERCENT) / 5 - 1,
+                            onValueChange = { viewModel.setFreeSkipPercent((kotlin.math.round(it / 5f) * 5).toInt()) },
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            textSub = textSub
                         )
                     }
                 }
@@ -1753,6 +1783,53 @@ private fun formatBlacklistTime(minuteOfDay: Int): String {
     val hour = minuteOfDay / 60
     val minute = minuteOfDay % 60
     return String.format(Locale.getDefault(), "%02d:%02d", hour, minute)
+}
+
+@Composable
+private fun SkipFrictionSlider(
+    title: String,
+    description: String,
+    valueLabel: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onValueChange: (Float) -> Unit,
+    isDarkMode: Boolean,
+    accentColor: Color,
+    textSub: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                title,
+                color = if (isDarkMode) Color.White else Color.Black,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(valueLabel, color = accentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(description, color = textSub, fontSize = 12.sp)
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            colors = SliderDefaults.colors(
+                thumbColor = accentColor,
+                activeTrackColor = accentColor,
+                inactiveTrackColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.08f)
+            )
+        )
+    }
 }
 
 @Composable

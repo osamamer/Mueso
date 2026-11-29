@@ -29,7 +29,8 @@ import kotlinx.coroutines.flow.asStateFlow
 object RewindGate {
     const val REWINDS_PER_TRACK = 1
     const val FORWARDS_PER_TRACK = 1
-    const val FORWARD_WAIT_MS = 10_000L
+    /** How long a fast-forward is held back; set in Settings (see [SkipFrictionPrefs]). */
+    val FORWARD_WAIT_MS: Long get() = SkipFrictionPrefs.waitMs
 
     /** Moves smaller than this are treated as slider jitter, not a real seek. */
     private const val JITTER_TOLERANCE_MS = 1_500L

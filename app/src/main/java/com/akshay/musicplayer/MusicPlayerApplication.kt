@@ -39,6 +39,7 @@ class MusicPlayerApplication : Application() {
         }
 
         AppContainer.initialize(this)
+        com.akshay.musicplayer.media.service.SkipFrictionPrefs.load(this)
         com.akshay.musicplayer.data.remote.NetworkMonitor.initialize(this)
         try {
             com.akshay.musicplayer.data.remote.stream.OnlineStreamExtractor.init(this)

@@ -277,6 +277,8 @@ class PlayerViewModel(
     val isBitPerfectEnabled = settingsManager.isBitPerfectEnabled
     val crossfadeEnabled = settingsManager.crossfadeEnabled
     val crossfadeSeconds = settingsManager.crossfadeSeconds
+    val skipWaitSeconds = settingsManager.skipWaitSeconds
+    val freeSkipPercent = settingsManager.freeSkipPercent
 
     fun setDarkMode(enabled: Boolean) = settingsManager.setDarkMode(enabled)
     fun setThemeMode(mode: String) = settingsManager.setThemeMode(mode)
@@ -332,6 +334,8 @@ class PlayerViewModel(
     }
     fun setCrossfadeEnabled(enabled: Boolean) = settingsManager.setCrossfadeEnabled(enabled)
     fun setCrossfadeSeconds(seconds: Int) = settingsManager.setCrossfadeSeconds(seconds)
+    fun setSkipWaitSeconds(seconds: Int) = settingsManager.setSkipWaitSeconds(seconds)
+    fun setFreeSkipPercent(percent: Int) = settingsManager.setFreeSkipPercent(percent)
 
     val searchQuery = searchManager.searchQuery
     val searchCategory = searchManager.searchCategory
