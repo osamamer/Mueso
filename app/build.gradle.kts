@@ -19,6 +19,16 @@ fun getGitCommitSha(): String {
     }
 }
 
+// Same commit count CI uses, so a local build of a commit gets the same version as its release.
+fun getGitCommitCount(): Int? = try {
+    val process = ProcessBuilder("git", "rev-list", "--count", "HEAD").start()
+    val count = process.inputStream.bufferedReader().readText().trim().toIntOrNull()
+    process.waitFor()
+    count
+} catch (e: Exception) {
+    null
+}
+
 // Light profiles: each name becomes a separate app ("Nuclear Calm", ID com.akshay.musicplayer.profile.calm)
 // that only plays the playlists chosen for it in the full Nuclear app. Override with -PmuesoLightProfiles=calm,focus.
 val lightProfiles = (findProperty("muesoLightProfiles") as String? ?: "calm")
@@ -33,8 +43,12 @@ android {
         minSdk = 24
         targetSdk = 36
         // CI release builds pass VERSION_CODE/VERSION_NAME so every push installs as an update.
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 11
+        // Local builds use the same formula as .github/workflows/release.yml (100 + commit count,
+        // "<base>-osama.<count>") so they never show up as an old v1.5.4 / versionCode 11 build.
+        val commitCount = getGitCommitCount()
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: commitCount?.let { 100 + it } ?: 11
         versionName = System.getenv("VERSION_NAME") ?: "v1.5.4"
+        if (System.getenv("VERSION_NAME") == null && commitCount != null) versionName = "$versionName-osama.$commitCount"
 
         val gitSha = getGitCommitSha()
         val buildTime = System.currentTimeMillis()
