@@ -8,7 +8,12 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -126,6 +131,33 @@ fun SkipCountdownBubble(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+    }
+}
+
+/**
+ * Both countdown bubbles (skipping and fast-forwarding), stacked in the top-right corner.
+ * Draw it as the last child of a full-screen Box so it stays above the player.
+ */
+@Composable
+fun SkipCountdownOverlay(
+    skipCountdown: SkipCountdown?,
+    forwardCountdown: SkipCountdown?,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(top = 72.dp, end = 16.dp),
+        contentAlignment = Alignment.TopEnd
+    ) {
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SkipCountdownBubble(countdown = skipCountdown)
+            SkipCountdownBubble(countdown = forwardCountdown, readyDescription = "Fast-forward allowed")
         }
     }
 }

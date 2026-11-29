@@ -976,24 +976,10 @@ fun MainScreen(viewModel: PlayerViewModel) {
         // plus a second bubble for the fast-forward wait. Both hide 3s after turning green.
         val skipCountdown by viewModel.skipCountdown.collectAsState()
         val forwardCountdown by viewModel.forwardCountdown.collectAsState()
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(top = 72.dp, end = 16.dp),
-            contentAlignment = Alignment.TopEnd
-        ) {
-            androidx.compose.foundation.layout.Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
-            ) {
-                com.akshay.musicplayer.ui.components.SkipCountdownBubble(countdown = skipCountdown)
-                com.akshay.musicplayer.ui.components.SkipCountdownBubble(
-                    countdown = forwardCountdown,
-                    readyDescription = "Fast-forward allowed"
-                )
-            }
-        }
+        com.akshay.musicplayer.ui.components.SkipCountdownOverlay(
+            skipCountdown = skipCountdown,
+            forwardCountdown = forwardCountdown
+        )
 
         // First-Launch Google Drive Backup Onboarding Dialog
         if (showOnboardingDialog) {

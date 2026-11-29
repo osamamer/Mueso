@@ -66,6 +66,8 @@ fun LightProfileScreen(viewModel: PlayerViewModel, isSyncing: Boolean, syncFaile
     val playbackState by viewModel.playbackState.collectAsState()
     val activeAudioFormat by viewModel.activeAudioFormat.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val skipCountdown by viewModel.skipCountdown.collectAsState()
+    val forwardCountdown by viewModel.forwardCountdown.collectAsState()
     var openKey by remember { mutableStateOf<String?>(null) }
     var isPlayerExpanded by remember { mutableStateOf(false) }
 
@@ -125,6 +127,12 @@ fun LightProfileScreen(viewModel: PlayerViewModel, isSyncing: Boolean, syncFaile
                 onCollapseClick = { isPlayerExpanded = false }
             )
         }
+
+        // Skip and fast-forward countdown bubbles, above everything (including the player).
+        com.akshay.musicplayer.ui.components.SkipCountdownOverlay(
+            skipCountdown = skipCountdown,
+            forwardCountdown = forwardCountdown
+        )
     }
 }
 
