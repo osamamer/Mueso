@@ -44,7 +44,7 @@ data class SkipCountdown(
  */
 object SkipAttemptGate {
     const val COUNTDOWN_MS = 5_000L
-    const val FREE_SKIP_FRACTION = 0.60
+    const val FREE_SKIP_FRACTION = 0.50
     const val EARLY_FREE_SKIP_MS = 10_000L
     const val LONG_TRACK_MS = 10 * 60_000L
     const val LONG_TRACK_FREE_SKIP_MS = 7 * 60_000L
