@@ -89,25 +89,26 @@ internal fun WidePlayerContent(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to browsing")
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { viewModel.toggleShuffleMode() }) {
-                    Icon(
-                        Icons.Default.Shuffle,
-                        contentDescription = if (isShuffleEnabled) "Shuffle on" else "Shuffle off",
-                        tint = if (isShuffleEnabled) colors.primary else colors.onBackground
-                    )
-                }
-                IconButton(onClick = { viewModel.cycleRepeatMode(context) }) {
-                    val repeatOne = repeatMode == Player.REPEAT_MODE_ONE
-                    Icon(
-                        if (repeatOne) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                        contentDescription = when (repeatMode) {
-                            Player.REPEAT_MODE_ONE -> "Repeat one"
-                            Player.REPEAT_MODE_ALL -> "Repeat all"
-                            else -> "Repeat off"
-                        },
-                        tint = if (repeatMode == Player.REPEAT_MODE_OFF) colors.onBackground else colors.primary
-                    )
-                }
+                com.akshay.musicplayer.ui.components.PlayerModeToggle(
+                    icon = Icons.Default.Shuffle,
+                    label = if (isShuffleEnabled) "Shuffle on" else "Shuffle off",
+                    active = isShuffleEnabled,
+                    activeTint = colors.primary,
+                    inactiveTint = colors.onBackground,
+                    onClick = { viewModel.toggleShuffleMode() }
+                )
+                com.akshay.musicplayer.ui.components.PlayerModeToggle(
+                    icon = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                    label = when (repeatMode) {
+                        Player.REPEAT_MODE_ONE -> "Repeat one"
+                        Player.REPEAT_MODE_ALL -> "Repeat all"
+                        else -> "Repeat off"
+                    },
+                    active = repeatMode != Player.REPEAT_MODE_OFF,
+                    activeTint = colors.primary,
+                    inactiveTint = colors.onBackground,
+                    onClick = { viewModel.cycleRepeatMode(context) }
+                )
                 OutlinedButton(onClick = onOpenQueue, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, modifier = Modifier.size(20.dp))
                     Text("Queue", modifier = Modifier.padding(start = 6.dp), maxLines = 1)
@@ -164,7 +165,7 @@ internal fun WidePlayerContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedIconButton(onClick = viewModel::playPreviousTrack, modifier = Modifier.size(56.dp)) {
-                                Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(34.dp))
+                                Icon(Icons.Default.SkipPrevious, "Restart song", Modifier.size(34.dp))
                             }
                             FilledIconButton(
                                 onClick = viewModel::togglePlayPause,

@@ -246,7 +246,7 @@ fun DockedMiniPlayer(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Previous",
+                            contentDescription = "Restart song",
                             tint = textPrimary,
                             modifier = Modifier.size(20.dp)
                         )

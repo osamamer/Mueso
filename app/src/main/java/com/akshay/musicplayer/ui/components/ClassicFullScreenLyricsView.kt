@@ -675,20 +675,21 @@ fun ClassicFullScreenLyricsView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Shuffle
-                    IconButton(onClick = { viewModel.toggleShuffleMode() }) {
-                        Icon(
-                            imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Shuffle",
-                            tint = if (isShuffleEnabled) accent else textSecondary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    PlayerModeToggle(
+                        icon = Icons.Default.Shuffle,
+                        label = if (isShuffleEnabled) "Shuffle on" else "Shuffle off",
+                        active = isShuffleEnabled,
+                        activeTint = accent,
+                        inactiveTint = textSecondary,
+                        onClick = { viewModel.toggleShuffleMode() },
+                        iconSize = 22.dp
+                    )
 
                     // Previous Track
                     IconButton(onClick = { viewModel.playPreviousTrack() }) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Previous",
+                            contentDescription = "Restart song",
                             tint = textPrimary,
                             modifier = Modifier.size(30.dp)
                         )
@@ -737,14 +738,19 @@ fun ClassicFullScreenLyricsView(
                     // Repeat Mode
                     val isRepeatOne = repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE
                     val isRepeatAll = repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL
-                    IconButton(onClick = { viewModel.cycleRepeatMode(context) }) {
-                        Icon(
-                            imageVector = if (isRepeatOne) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            contentDescription = "Repeat",
-                            tint = if (isRepeatOne || isRepeatAll) accent else textSecondary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    PlayerModeToggle(
+                        icon = if (isRepeatOne) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        label = when {
+                            isRepeatOne -> "Repeat one"
+                            isRepeatAll -> "Repeat all"
+                            else -> "Repeat off"
+                        },
+                        active = isRepeatOne || isRepeatAll,
+                        activeTint = accent,
+                        inactiveTint = textSecondary,
+                        onClick = { viewModel.cycleRepeatMode(context) },
+                        iconSize = 22.dp
+                    )
 
                     // Active Lyrics Icon (Tap to close full-screen lyrics back to album art)
                     IconButton(onClick = onClose) {

@@ -691,7 +691,8 @@ class PlayerViewModel(
     val repeatMode: StateFlow<Int> = _repeatMode.asStateFlow()
 
     // Shuffle mode state
-    private val _isShuffleModeEnabled = MutableStateFlow(false)
+    // Remembered across playlists and app restarts until the user turns it off.
+    private val _isShuffleModeEnabled = MutableStateFlow(sharedPreferences.getBoolean(KEY_SHUFFLE_ENABLED, false))
     val isShuffleModeEnabled: StateFlow<Boolean> = _isShuffleModeEnabled.asStateFlow()
 
     // Sleep timer state
@@ -2529,37 +2530,27 @@ class PlayerViewModel(
         sharedPreferences.edit().putInt("offline_library_tab", tabIndex).apply()
     }
 
+    /**
+     * The "previous" button (in-app, notification, lock screen, Bluetooth, car) replays the
+     * current song from the start instead of going back a track. Goes through [RewindGate] like
+     * any other rewind.
+     */
     fun playPreviousTrack() {
-        lastUserSkipTime = System.currentTimeMillis()
-        val curTrackId = _playbackState.value.currentTrackId
-        val curIdx = if (curTrackId != null) currentTracks.indexOfFirst { it.id == curTrackId } else -1
-        val previousIndex = if (curIdx > 0) curIdx - 1 else currentTracks.lastIndex
-        val targetTrackId = currentTracks.getOrNull(previousIndex)?.id
-        if (targetTrackId != null && !canManuallyChangeTrack(targetTrackId)) return
-        val isPlaylist = _isPlaylistContext.value && _playlistTrackCount.value > 0
-
-        if (isPlaylist && curIdx <= 0 && _repeatMode.value == Player.REPEAT_MODE_ALL) {
-            playTrackAtIndex(_playlistTrackCount.value - 1)
-            return
-        }
-
-        val prevIdx = curIdx - 1
-        if (prevIdx in currentTracks.indices) {
-            playTrackAtIndex(prevIdx)
-        } else if (_repeatMode.value == Player.REPEAT_MODE_ALL && currentTracks.isNotEmpty()) {
-            playTrackAtIndex(currentTracks.size - 1)
-        } else {
-            viewModelScope.launch {
-                mediaPlayerController.seekToPrevious()
-            }
-        }
+        if (_playbackState.value.currentTrackId == null) return
+        seekTo(0L)
     }
 
 
     private var originalUnshuffledTracks: List<TrackEntity>? = null
 
-    fun playQueue(tracks: List<TrackEntity>, startIndex: Int = 0, isPlaylist: Boolean = true): Boolean {
-        val playableTracks = tracks.filterNot { blacklistManager.isBlocked(it) }.map { withPreferredVersion(it) }
+    fun playQueue(
+        tracks: List<TrackEntity>,
+        startIndex: Int = 0,
+        isPlaylist: Boolean = true,
+        shuffle: Boolean = isPlaylist && _isShuffleModeEnabled.value
+    ): Boolean {
+        val unshuffledPlayable = tracks.filterNot { blacklistManager.isBlocked(it) }.map { withPreferredVersion(it) }
+        var playableTracks = unshuffledPlayable
         if (playableTracks.isEmpty()) {
             mediaPlayerController.pause()
             android.widget.Toast.makeText(
@@ -2592,7 +2583,13 @@ class PlayerViewModel(
             ).show()
             return false
         }
-        val playableStartIndex = playableTracks.indexOfFirst { it.id == startTrack.id }.coerceAtLeast(0)
+        var playableStartIndex = playableTracks.indexOfFirst { it.id == startTrack.id }.coerceAtLeast(0)
+        if (shuffle && playableTracks.size > 1) {
+            // Chosen song plays first, the rest of the playlist follows in random order.
+            val first = playableTracks[playableStartIndex]
+            playableTracks = listOf(first) + playableTracks.filterIndexed { i, _ -> i != playableStartIndex }.shuffled()
+            playableStartIndex = 0
+        }
 
         if (isPlaylist) {
             _isPlaylistContext.value = true
@@ -2603,7 +2600,7 @@ class PlayerViewModel(
             _playlistTrackCount.value = 0
             _currentPlayingPlaylist.value = null
         }
-        originalUnshuffledTracks = null
+        originalUnshuffledTracks = if (shuffle && playableTracks.size > 1) unshuffledPlayable else null
         val target = playableTracks.getOrNull(playableStartIndex)
         _lyricsOffsetMs.value = target?.let { sharedPreferences.getLong("lyrics_offset_${it.id}", 0L) } ?: 0L
         lastUserSkipTime = System.currentTimeMillis()
@@ -3103,14 +3100,14 @@ class PlayerViewModel(
 
     fun playShuffle(tracks: List<TrackEntity>): Boolean {
         if (tracks.isEmpty()) return false
-        val shuffled = tracks.shuffled()
-        return playQueue(shuffled, 0)
+        return playQueue(tracks, tracks.indices.random(), shuffle = true)
     }
 
     fun playOnlineShuffle(tracks: List<TrackEntity>, playlistInfo: SelectedOnlinePlaylist? = null): Boolean {
         if (tracks.isEmpty()) return false
-        val shuffled = tracks.shuffled()
-        return playOnlinePlaylist(shuffled, 0, playlistInfo)
+        if (!playQueue(tracks, tracks.indices.random(), shuffle = true)) return false
+        _currentPlayingPlaylist.value = playlistInfo
+        return true
     }
 
     fun startMix(tracks: List<TrackEntity>) {
@@ -3189,6 +3186,7 @@ class PlayerViewModel(
 
     fun setShuffleMode(enabled: Boolean) {
         _isShuffleModeEnabled.value = enabled
+        sharedPreferences.edit().putBoolean(KEY_SHUFFLE_ENABLED, enabled).apply()
         mediaPlayerController.setShuffleEnabled(enabled)
 
         if (currentTracks.isEmpty()) return
@@ -3250,6 +3248,8 @@ class PlayerViewModel(
     fun getQueueTracks(): List<TrackEntity> = currentTracks
 
 }
+
+private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
 
 /** A playlist counts as "played" (for Recents ordering) after this much real playback. */
 private const val RECENT_PLAY_MIN_MS = 10_000L

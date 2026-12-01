@@ -1350,13 +1350,14 @@ class ExoPlayerController(private val context: Context) : MediaPlayerController 
                 if (viewModelHandler != null) {
                     viewModelHandler.invoke()
                 } else {
-                    val current = currentOnlineTrack ?: tracksQueue.getOrNull(currentQueueIndex)
-                    if (SkipAttemptGate.shouldRefuse(current?.id?.toString().orEmpty(), _playbackState.value.currentPositionMs, _playbackState.value.durationMs)) {
+                    // "Previous" replays the current song from the start (counts as a rewind).
+                    val decision = com.akshay.musicplayer.media.service.RewindGate.check(_playbackState.value.currentPositionMs, 0L)
+                    if (decision is com.akshay.musicplayer.media.service.RewindGate.Decision.Refused) {
                         SkipRefusalFeedback.playTone(context)
                         com.akshay.musicplayer.media.service.MediaSessionBridge.onSkipRefused?.invoke()
                         return@post
                     }
-                    seekToPrevious()
+                    seekTo(0L)
                 }
             }
         }

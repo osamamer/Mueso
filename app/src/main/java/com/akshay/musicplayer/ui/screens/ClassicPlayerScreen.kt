@@ -544,21 +544,19 @@ fun ClassicPlayerScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    com.akshay.musicplayer.ui.components.PlayerModeToggle(
+                        icon = Icons.Default.Shuffle,
+                        label = if (isShuffleEnabled) "Shuffle on" else "Shuffle off",
+                        active = isShuffleEnabled,
+                        activeTint = accent,
+                        inactiveTint = textSecondary,
                         onClick = { viewModel.toggleShuffleMode() }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Shuffle",
-                            tint = if (isShuffleEnabled) accent else textSecondary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    )
 
                     IconButton(onClick = { viewModel.playPreviousTrack() }) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Previous",
+                            contentDescription = "Restart song",
                             tint = textPrimary,
                             modifier = Modifier.size(34.dp)
                         )
@@ -605,16 +603,18 @@ fun ClassicPlayerScreen(
 
                     val isRepeatOne = repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE
                     val isRepeatAll = repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL
-                    IconButton(
+                    com.akshay.musicplayer.ui.components.PlayerModeToggle(
+                        icon = if (isRepeatOne) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        label = when {
+                            isRepeatOne -> "Repeat one"
+                            isRepeatAll -> "Repeat all"
+                            else -> "Repeat off"
+                        },
+                        active = isRepeatOne || isRepeatAll,
+                        activeTint = accent,
+                        inactiveTint = textSecondary,
                         onClick = { viewModel.cycleRepeatMode(context) }
-                    ) {
-                        Icon(
-                            imageVector = if (isRepeatOne) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            contentDescription = "Repeat",
-                            tint = if (isRepeatOne || isRepeatAll) accent else textSecondary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    )
                 }
 
                 quickActions(true)
