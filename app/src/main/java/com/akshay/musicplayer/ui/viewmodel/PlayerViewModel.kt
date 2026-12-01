@@ -2490,10 +2490,20 @@ class PlayerViewModel(
 
     fun playNextTrack() {
         lastUserSkipTime = System.currentTimeMillis()
-        val currentIndex = getCurrentTrackIndex()
-        val nextIndex = if (currentIndex + 1 in currentTracks.indices) currentIndex + 1 else 0
+        val curTrackId = _playbackState.value.currentTrackId
+        val curIdx = if (curTrackId != null) currentTracks.indexOfFirst { it.id == curTrackId } else -1
+        val isPlaylist = _isPlaylistContext.value && _playlistTrackCount.value > 0
+        val playlistEndIdx = if (isPlaylist) _playlistTrackCount.value - 1 else currentTracks.size - 1
+        // Next on the last song of a playlist (or of the queue) goes back to the first song,
+        // whatever the repeat mode, instead of doing nothing.
+        val wrapsToStart = curIdx >= 0 && curIdx >= playlistEndIdx && currentTracks.isNotEmpty()
+        val nextIndex = if (wrapsToStart) 0 else curIdx + 1
         val targetTrackId = currentTracks.getOrNull(nextIndex)?.id
         if (targetTrackId != null && !canManuallyChangeTrack(targetTrackId)) return
+        if (wrapsToStart) {
+            playTrackAtIndex(0)
+            return
+        }
         advanceToNextTrack()
     }
 
