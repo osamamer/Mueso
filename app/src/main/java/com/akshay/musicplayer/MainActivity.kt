@@ -316,6 +316,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.akshay.musicplayer.data.account.AccountRepository.get(this).syncSoon()
         if (::playerViewModel.isInitialized) {
             playerViewModel.checkAndResumePendingInstall(this)
         }

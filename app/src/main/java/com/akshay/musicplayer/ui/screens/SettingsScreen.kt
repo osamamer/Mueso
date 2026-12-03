@@ -76,7 +76,8 @@ private val AccentOrange: Color
 @Composable
 fun SettingsScreen(
     viewModel: PlayerViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onOpenAccount: () -> Unit
 ) {
     val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
@@ -261,6 +262,34 @@ fun SettingsScreen(
                 // ═══════════════════════════════════════════════════════════
                 // 1. APPEARANCE & THEME
                 // ═══════════════════════════════════════════════════════════
+                item {
+                    SettingsSectionHeader("Nuclear account", accentColor)
+                    val account = com.akshay.musicplayer.data.account.AccountRepository.get(context)
+                    val accountSession by account.session.collectAsState()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(cardCorner))
+                            .background(cardBg)
+                            .clickable(onClick = onOpenAccount)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = accountSession?.username ?: "Sign in",
+                                color = textPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Sync history, playlists, favorites and taste with your computer",
+                                color = textSub,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
                 item {
                     SettingsSectionHeader("Appearance & Interface", accentColor)
                     Column(
@@ -1532,6 +1561,7 @@ private fun BlacklistSettingsSection(
                                 com.akshay.musicplayer.domain.models.BlacklistTargetType.TRACK -> "Song"
                                 com.akshay.musicplayer.domain.models.BlacklistTargetType.ARTIST -> "Artist"
                                 com.akshay.musicplayer.domain.models.BlacklistTargetType.ALBUM -> "Album"
+                                com.akshay.musicplayer.domain.models.BlacklistTargetType.KEYWORD -> "Keyword"
                             }
                             Text("${rule.value} · $label", color = textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val schedule = if (rule.startMinute == null || rule.endMinute == null) {
@@ -1641,6 +1671,7 @@ private fun AddBlacklistRuleDialog(
                             com.akshay.musicplayer.domain.models.BlacklistTargetType.TRACK -> "Search for a song"
                             com.akshay.musicplayer.domain.models.BlacklistTargetType.ARTIST -> "Artist name"
                             com.akshay.musicplayer.domain.models.BlacklistTargetType.ALBUM -> "Album name"
+                            com.akshay.musicplayer.domain.models.BlacklistTargetType.KEYWORD -> "Word in the title, artist or album"
                         })
                     },
                     placeholder = {

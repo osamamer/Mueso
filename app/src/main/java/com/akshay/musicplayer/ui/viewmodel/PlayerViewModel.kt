@@ -309,8 +309,17 @@ class PlayerViewModel(
     fun setSkipInteraction(enabled: Boolean) = settingsManager.setSkipInteraction(enabled)
     fun setSkipIntroOutro(enabled: Boolean) = settingsManager.setSkipIntroOutro(enabled)
     fun setSkipNonMusicOffTopic(enabled: Boolean) = settingsManager.setSkipNonMusicOffTopic(enabled)
-    fun addBlacklistRule(rule: BlacklistRule) = blacklistManager.addRule(rule)
-    fun removeBlacklistRule(ruleId: String) = blacklistManager.removeRule(ruleId)
+    private fun syncAccountSoon() =
+        com.akshay.musicplayer.data.account.AccountRepository.get(com.akshay.musicplayer.AppContainer.getContext()).syncSoon()
+
+    fun addBlacklistRule(rule: BlacklistRule) {
+        blacklistManager.addRule(rule)
+        syncAccountSoon()
+    }
+    fun removeBlacklistRule(ruleId: String) {
+        blacklistManager.removeRule(ruleId)
+        syncAccountSoon()
+    }
     suspend fun searchBlacklistSongs(query: String): List<TrackEntity> {
         val cleanedQuery = query.trim()
         if (cleanedQuery.length < 2) return emptyList()

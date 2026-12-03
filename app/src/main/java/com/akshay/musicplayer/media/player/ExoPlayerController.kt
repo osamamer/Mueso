@@ -1216,6 +1216,7 @@ class ExoPlayerController(private val context: Context) : MediaPlayerController 
     init {
         // Initialize the online YouTube player
         ytPlayerManager.initialize()
+        com.akshay.musicplayer.data.account.ListeningRecorder(context, this).start(scope)
         blacklistMonitorJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
                 val isCurrentlyPlaying = isPlayingOnline || mediaController?.isPlaying == true

@@ -103,6 +103,7 @@ Phone projection through Android Auto uses a separate host interface. This APK p
 - **🔄 In-App Updates & Self-Installer**: Automatically check GitHub Releases for app updates, view changelogs, track download progress, and install new APKs directly within the app.
 - **🔒 Lockscreen Controls & Sleep Timer**: Full playback controls on Android lockscreen and status bar media notification with configurable sleep timers (timer duration, after song, or end of playlist).
 - **📶 Network Drop Resilience & Auto-Resumption**: Dedicated lifecycle network monitor (`NetworkMonitor`) that prevents queue skipping during cellular dips or dead zones (e.g., traveling between cell towers), automatically retrying and resuming playback seamlessly as soon as internet connectivity returns.
+- **👤 Nuclear Account Sync**: Sign in to your own [Nuclear sync server](https://github.com/osamamer/nuclear/tree/master/packages/sync-server) to share listening history, playlists, favorites, blacklist rules, chosen versions and taste with the Nuclear desktop app, and get "Made for you" suggestions on the home page. Changes made away from the server are sent when it is reachable again.
 - **☁️ Automated Google Drive Backup**: Backup and restore your custom playlists, track background adjustments, hero banners, and app preferences securely to Google Drive AppData.
 
 ---

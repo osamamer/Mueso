@@ -80,6 +80,7 @@ fun MainScreen(viewModel: PlayerViewModel) {
     val selectedOnlinePlaylist by viewModel.selectedOnlinePlaylist.collectAsState()
 
     var showSettingsScreen by remember { mutableStateOf(false) }
+    var accountPages by remember { mutableStateOf(emptyList<AccountPage>()) }
     val hasUnbackedUpChanges by viewModel.hasUnbackedUpChanges.collectAsState()
     val googleAccount by viewModel.googleAccount.collectAsState()
 
@@ -169,12 +170,16 @@ fun MainScreen(viewModel: PlayerViewModel) {
         showSettingsScreen = false
     }
 
+    androidx.activity.compose.BackHandler(enabled = accountPages.isNotEmpty()) {
+        accountPages = accountPages.dropLast(1)
+    }
+
     androidx.activity.compose.BackHandler(enabled = isSearchActive) {
         isSearchActive = false
         viewModel.setSearchQuery("")
     }
 
-    androidx.activity.compose.BackHandler(enabled = browsePage == null && !isClassicPlayerExpanded && selectedPlaylist == null && selectedMuesoPlaylist == null && selectedArtistPage == null && selectedOnlinePlaylist == null && !isSearchActive && !showSettingsScreen && hasUnbackedUpChanges && googleAccount != null) {
+    androidx.activity.compose.BackHandler(enabled = browsePage == null && !isClassicPlayerExpanded && selectedPlaylist == null && selectedMuesoPlaylist == null && selectedArtistPage == null && selectedOnlinePlaylist == null && !isSearchActive && !showSettingsScreen && accountPages.isEmpty() && hasUnbackedUpChanges && googleAccount != null) {
         viewModel.performDriveBackup(context)
         (context as? android.app.Activity)?.moveTaskToBack(true)
     }
@@ -244,6 +249,7 @@ fun MainScreen(viewModel: PlayerViewModel) {
                     browsePage = BrowsePage.Explore
                 },
                 onOpenSettings = { showSettingsScreen = true },
+                onOpenAccountPage = { accountPages = listOf(it) },
                 onSearchClick = { isSearchActive = true },
                 onPlaylistClick = { selectedPlaylist = it },
                 onOnlinePlaylistClick = { selectedMuesoPlaylist = it }
@@ -967,7 +973,30 @@ fun MainScreen(viewModel: PlayerViewModel) {
         ) {
             SettingsScreen(
                 viewModel = viewModel,
-                onBackClick = { showSettingsScreen = false }
+                onBackClick = { showSettingsScreen = false },
+                onOpenAccount = { accountPages = listOf(AccountPage.ACCOUNT) }
+            )
+        }
+
+        // Nuclear account pages: account, taste, history and favorites
+        androidx.compose.animation.AnimatedVisibility(
+            visible = accountPages.isNotEmpty(),
+            enter = androidx.compose.animation.fadeIn(tween(200)),
+            exit = androidx.compose.animation.fadeOut(tween(160)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            var lastPage by remember { mutableStateOf(AccountPage.ACCOUNT) }
+            accountPages.lastOrNull()?.let { lastPage = it }
+            AccountScreens(
+                page = lastPage,
+                viewModel = viewModel,
+                onOpenPage = { accountPages = accountPages + it },
+                onOpenArtist = {
+                    accountPages = emptyList()
+                    showSettingsScreen = false
+                    viewModel.openArtistByName(it)
+                },
+                onBack = { accountPages = accountPages.dropLast(1) }
             )
         }
 

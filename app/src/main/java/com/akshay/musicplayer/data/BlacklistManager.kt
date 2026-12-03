@@ -12,8 +12,11 @@ import org.json.JSONObject
 import java.util.Calendar
 
 class BlacklistManager(private val sharedPreferences: SharedPreferences) {
-    private val _rules = MutableStateFlow(readRules())
     val rules: StateFlow<List<BlacklistRule>> = _rules.asStateFlow()
+
+    init {
+        _rules.value = readRules()
+    }
 
     fun addRule(rule: BlacklistRule) {
         val updated = _rules.value.filterNot { it.id == rule.id } + rule
@@ -31,6 +34,8 @@ class BlacklistManager(private val sharedPreferences: SharedPreferences) {
         val calendar = Calendar.getInstance()
         return calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
     }
+
+    fun replaceRules(rules: List<BlacklistRule>) = saveRules(rules)
 
     private fun saveRules(rules: List<BlacklistRule>) {
         val array = JSONArray()
@@ -90,5 +95,8 @@ class BlacklistManager(private val sharedPreferences: SharedPreferences) {
 
     private companion object {
         const val PREF_BLACKLIST_RULES = "blacklist_rules"
+
+        /** Shared by every instance, so rules changed by account sync show up everywhere at once. */
+        val _rules = MutableStateFlow<List<BlacklistRule>>(emptyList())
     }
 }

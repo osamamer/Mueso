@@ -42,17 +42,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.akshay.musicplayer.data.account.AccountRepository
 import com.akshay.musicplayer.data.db.OnlinePlaylistEntity
 import com.akshay.musicplayer.data.db.PlaylistEntity
 import com.akshay.musicplayer.ui.components.NowPlayingBars
 import com.akshay.musicplayer.ui.components.PlaylistCollageArt
 import com.akshay.musicplayer.ui.components.ProfileAvatar
 import com.akshay.musicplayer.ui.components.rememberUserProfile
+import com.akshay.musicplayer.ui.components.suggestionShelves
 import com.akshay.musicplayer.ui.theme.LocalAccentColor
 import com.akshay.musicplayer.ui.theme.LocalIsPureBlack
 import com.akshay.musicplayer.ui.viewmodel.PlayerViewModel
@@ -103,6 +106,7 @@ fun HomeScreen(
     onOpenOffline: () -> Unit,
     onOpenExplore: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAccountPage: (AccountPage) -> Unit,
     onSearchClick: () -> Unit,
     onPlaylistClick: (PlaylistEntity) -> Unit,
     onOnlinePlaylistClick: (OnlinePlaylistEntity) -> Unit,
@@ -114,6 +118,9 @@ fun HomeScreen(
     val playlists by viewModel.playlists.collectAsState()
     val onlinePlaylists by viewModel.onlinePlaylists.collectAsState()
     val profile = rememberUserProfile()
+    val account = AccountRepository.get(LocalContext.current)
+    val suggestions by account.suggestions.collectAsState()
+    val tasteChoices by account.preferences.collectAsState(initial = emptyList())
 
     val bg = if (isPureBlack) Color.Black else if (isDarkMode) MaterialTheme.colorScheme.background else Color.White
     val textPrimary = if (isDarkMode) Color.White else Color(0xFF111115)
@@ -201,6 +208,8 @@ fun HomeScreen(
                 item { OutlinedButton(onClick = onOpenLibrary) { Text("Library") } }
                 item { OutlinedButton(onClick = onOpenOffline) { Text("Offline") } }
                 item { OutlinedButton(onClick = onOpenExplore) { Text("Explore") } }
+                item { OutlinedButton(onClick = { onOpenAccountPage(AccountPage.FAVORITES) }) { Text("Favorites") } }
+                item { OutlinedButton(onClick = { onOpenAccountPage(AccountPage.HISTORY) }) { Text("History") } }
             }
         }
 
@@ -267,6 +276,20 @@ fun HomeScreen(
                     repeat(playlistColumns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+
+        // ── Suggestions from the Nuclear account ──
+        suggestions?.let { picks ->
+            suggestionShelves(
+                suggestions = picks,
+                choices = tasteChoices,
+                textPrimary = textPrimary,
+                textSecondary = textSecondary,
+                placeholder = tileBg,
+                onPlay = { tracks, index -> viewModel.playOnlinePlaylist(tracks, index) },
+                onArtistClick = { viewModel.openArtistByName(it) },
+                onRefresh = { account.refreshSuggestions(force = true) }
+            )
         }
 
         // ── Jump back in ──

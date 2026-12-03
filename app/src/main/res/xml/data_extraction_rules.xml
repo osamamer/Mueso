@@ -6,8 +6,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="mueso_yt_auth.xml"/>
+        <exclude domain="sharedpref" path="nuclear_account.xml"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="mueso_yt_auth.xml"/>
+        <exclude domain="sharedpref" path="nuclear_account.xml"/>
     </device-transfer>
 </data-extraction-rules>

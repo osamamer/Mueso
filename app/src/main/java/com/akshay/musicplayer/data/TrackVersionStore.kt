@@ -33,12 +33,27 @@ class TrackVersionStore(private val prefs: SharedPreferences) {
         prefs.edit().remove(PREFIX + keyOf(track)).apply()
     }
 
+    /** Every remembered choice, keyed like [keyOf]. */
+    fun all(): Map<String, String> = prefs.all
+        .filterKeys { it.startsWith(PREFIX) }
+        .mapNotNull { (key, value) -> (value as? String)?.takeIf { it.isNotBlank() }?.let { key.removePrefix(PREFIX) to it } }
+        .toMap()
+
+    fun apply(saved: Map<String, String>, forgotten: Set<String>) {
+        val editor = prefs.edit()
+        forgotten.forEach { editor.remove(PREFIX + it) }
+        saved.forEach { (key, videoId) -> editor.putString(PREFIX + key, videoId) }
+        editor.apply()
+    }
+
     companion object {
         private const val PREFIX = "track_version_"
 
-        fun keyOf(track: TrackEntity): String {
-            val title = OnlineMusicRepository.cleanTitleForLyrics(track.title)
-            val artist = OnlineMusicRepository.getPrimaryArtist(track.artist)
+        fun keyOf(track: TrackEntity): String = keyOf(track.title, track.artist)
+
+        fun keyOf(rawTitle: String, rawArtist: String): String {
+            val title = OnlineMusicRepository.cleanTitleForLyrics(rawTitle)
+            val artist = OnlineMusicRepository.getPrimaryArtist(rawArtist)
             return "${normalize(title)}|${normalize(artist)}"
         }
 

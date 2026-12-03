@@ -176,6 +176,7 @@ class BackupManager(
     val googleAccount: StateFlow<GoogleSignInAccount?> = _googleAccount.asStateFlow()
 
     fun markDirty() {
+        com.akshay.musicplayer.data.account.AccountRepository.get(com.akshay.musicplayer.AppContainer.getContext()).syncSoon()
         val autoBackupEnabled = sharedPreferences.getBoolean("auto_cloud_backup", true)
         if (!autoBackupEnabled) return
         _hasUnbackedUpChanges.value = true

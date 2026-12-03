@@ -21,10 +21,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +35,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.akshay.musicplayer.data.TrackVersionStore
+import com.akshay.musicplayer.data.account.AccountRepository
 import com.akshay.musicplayer.domain.models.TrackEntity
 import com.akshay.musicplayer.ui.theme.LocalAccentColor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +75,14 @@ fun TrackMenuBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val account = AccountRepository.get(context)
+    // Outlives the sheet, which closes as soon as an item is tapped
+    val accountScope = remember { CoroutineScope(Dispatchers.IO) }
+    val favoriteKeys by account.favoriteSongKeys.collectAsState(initial = emptySet())
+    val tasteChoices by account.preferences.collectAsState(initial = emptyList())
+    val songKey = remember(track.title, track.artist) { TrackVersionStore.keyOf(track) }
+    val isFavorite = songKey in favoriteKeys
+    val isRejected = tasteChoices.any { it.songKey == songKey }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val accent = LocalAccentColor.current
     val sheetBg = if (isDarkMode) Color(0xFF14141E) else Color(0xFFF9F9FB)
@@ -191,6 +209,32 @@ fun TrackMenuBottomSheet(
                 onClick = {
                     onDismiss()
                     onAddToPlaylist()
+                }
+            )
+
+            TrackMenuItem(
+                icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                title = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                subtitle = "Also counts towards your taste",
+                tint = accent,
+                textPrimary = textPrimary,
+                textSecondary = textSecondary,
+                onClick = {
+                    accountScope.launch { account.toggleFavorite(track) }
+                    onDismiss()
+                }
+            )
+
+            TrackMenuItem(
+                icon = Icons.Default.ThumbDown,
+                title = if (isRejected) "Allow suggestions" else "Not interested",
+                subtitle = if (isRejected) "This song can be suggested again" else "Don't suggest this song",
+                tint = accent,
+                textPrimary = textPrimary,
+                textSecondary = textSecondary,
+                onClick = {
+                    accountScope.launch { account.toggleNotInterested(track) }
+                    onDismiss()
                 }
             )
 

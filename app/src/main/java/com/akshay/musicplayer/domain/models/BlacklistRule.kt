@@ -6,7 +6,8 @@ import java.util.UUID
 enum class BlacklistTargetType(val label: String) {
     TRACK("Song"),
     ARTIST("Artist"),
-    ALBUM("Album")
+    ALBUM("Album"),
+    KEYWORD("Keyword")
 }
 
 data class BlacklistRule(
@@ -30,13 +31,15 @@ data class BlacklistRule(
                     val durationMatches = trackDurationMs == null || track.duration <= 0L ||
                         kotlin.math.abs(track.duration - trackDurationMs) <= 2_500L
                     normalized(track.title) == normalized(value) &&
-                        (artistFilter.isBlank() || normalized(track.artist) == normalized(artistFilter)) &&
+                        (artistFilter.isBlank() || isByArtist(track, artistFilter)) &&
                         durationMatches
                 }
             }
-            BlacklistTargetType.ARTIST -> normalized(track.artist) == normalized(value)
+            BlacklistTargetType.ARTIST -> isByArtist(track, value)
             BlacklistTargetType.ALBUM -> normalized(track.album) == normalized(value) &&
-                (artistFilter.isBlank() || normalized(track.artist) == normalized(artistFilter))
+                (artistFilter.isBlank() || isByArtist(track, artistFilter))
+            BlacklistTargetType.KEYWORD -> listOf(track.title, track.artist, track.album)
+                .any { normalized(it).contains(normalized(value)) }
         }
     }
 
@@ -52,6 +55,15 @@ data class BlacklistRule(
     }
 
     companion object {
+        private val ARTIST_SEPARATOR = Regex("(?i)\\s*[,&]\\s*|\\s+(?:feat\\.?|ft\\.?|featuring)\\s+")
+
+        /** True for the whole credit ("A, B") and for each artist in it. */
+        private fun isByArtist(track: TrackEntity, artist: String): Boolean {
+            val wanted = normalized(artist)
+            return normalized(track.artist) == wanted ||
+                track.artist.split(ARTIST_SEPARATOR).any { normalized(it) == wanted }
+        }
+
         private fun normalized(value: String): String = value
             .trim()
             .lowercase(Locale.ROOT)

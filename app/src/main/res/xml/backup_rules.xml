@@ -7,4 +7,5 @@
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="mueso_yt_auth.xml"/>
+    <exclude domain="sharedpref" path="nuclear_account.xml"/>
 </full-backup-content>
