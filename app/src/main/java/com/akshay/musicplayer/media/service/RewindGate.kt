@@ -35,6 +35,9 @@ object RewindGate {
     /** Moves smaller than this are treated as slider jitter, not a real seek. */
     private const val JITTER_TOLERANCE_MS = 1_500L
 
+    /** "Previous" this early in a song goes straight back instead of restarting it. */
+    private const val RESTART_THRESHOLD_MS = 3_000L
+
     sealed interface Decision {
         data object Allowed : Decision
         /** Allowed, and this used up a rewind. [remaining] is what's left for this song. */
@@ -106,6 +109,14 @@ object RewindGate {
         forwardSkippedMs += deltaMs
         return Decision.AllowedUsedForward
     }
+
+    /**
+     * What the "previous" button does: true = replay the current song from the start (first press),
+     * false = go back in the queue (the song was already rewound, or has only just started).
+     */
+    @Synchronized
+    fun shouldRestartBeforeGoingBack(positionMs: Long): Boolean =
+        positionMs > RESTART_THRESHOLD_MS && rewindsUsed < REWINDS_PER_TRACK
 
     /** True once this song has been rewound or fast-forwarded. */
     @Synchronized

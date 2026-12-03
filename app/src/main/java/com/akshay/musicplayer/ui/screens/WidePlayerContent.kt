@@ -165,7 +165,7 @@ internal fun WidePlayerContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedIconButton(onClick = viewModel::playPreviousTrack, modifier = Modifier.size(56.dp)) {
-                                Icon(Icons.Default.SkipPrevious, "Restart song", Modifier.size(34.dp))
+                                Icon(Icons.Default.SkipPrevious, "Restart or previous song", Modifier.size(34.dp))
                             }
                             FilledIconButton(
                                 onClick = viewModel::togglePlayPause,

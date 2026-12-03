@@ -392,6 +392,12 @@ class PlaylistManager(
         Log.d("MUESO_CACHE", "Cleared all curated playlist caches")
     }
 
+    /** Drops the cached songs of a YouTube playlist after it was edited. */
+    fun forgetYouTubePlaylistTracks(playlistId: String) {
+        val cacheKey = "curated_cache_" + "browse:$playlistId".lowercase().replace(Regex("[^a-z0-9]"), "_")
+        sharedPreferences.edit().remove("${cacheKey}_time").remove("${cacheKey}_json").apply()
+    }
+
     suspend fun getCuratedPlaylistTracks(query: String): List<TrackEntity> {
         val isBrowse = query.startsWith("browse:")
         val preferredLanguage = if (isBrowse) "" else (sharedPreferences.getString("preferred_language", "Telugu") ?: "Telugu")

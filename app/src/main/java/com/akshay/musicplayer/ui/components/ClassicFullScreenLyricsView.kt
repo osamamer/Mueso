@@ -689,7 +689,7 @@ fun ClassicFullScreenLyricsView(
                     IconButton(onClick = { viewModel.playPreviousTrack() }) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Restart song",
+                            contentDescription = "Restart or previous song",
                             tint = textPrimary,
                             modifier = Modifier.size(30.dp)
                         )

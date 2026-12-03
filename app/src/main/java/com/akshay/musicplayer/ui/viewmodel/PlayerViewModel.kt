@@ -557,6 +557,7 @@ class PlayerViewModel(
     fun removeTrackFromOnlinePlaylist(playlistId: Long, trackId: Long) = playlistManager.removeTrackFromOnlinePlaylist(playlistId, trackId)
     fun moveTrackInOnlinePlaylist(playlistId: Long, fromIndex: Int, toIndex: Int) = playlistManager.moveTrackInOnlinePlaylist(playlistId, fromIndex, toIndex)
     fun getOnlinePlaylistTracks(playlistId: Long) = playlistManager.getOnlinePlaylistTracks(playlistId)
+    fun forgetYouTubePlaylistTracks(playlistId: String) = playlistManager.forgetYouTubePlaylistTracks(playlistId)
     suspend fun getCuratedPlaylistTracks(query: String) = playlistManager.getCuratedPlaylistTracks(query)
     fun getPlaylistDescription(playlistId: String): String? = onlineRepository.getPlaylistDescription(playlistId)
     suspend fun fetchPlaylistDescription(playlistId: String): String? = onlineRepository.fetchPlaylistDescription(playlistId)
@@ -2550,15 +2551,32 @@ class PlayerViewModel(
     }
 
     /**
-     * The "previous" button (in-app, notification, lock screen, Bluetooth, car) replays the
-     * current song from the start instead of going back a track. Goes through [RewindGate] like
-     * any other rewind.
+     * The "previous" button (in-app, notification, lock screen, Bluetooth, car). The first press
+     * replays the current song from the start, which counts as its rewind (see [RewindGate]).
+     * After that it goes back in the queue, with the same wait as any other track change.
      */
     fun playPreviousTrack() {
-        if (_playbackState.value.currentTrackId == null) return
-        seekTo(0L)
+        val state = _playbackState.value
+        val currentTrackId = state.currentTrackId ?: return
+        if (com.akshay.musicplayer.media.service.RewindGate.shouldRestartBeforeGoingBack(state.currentPositionMs)) {
+            seekTo(0L)
+            return
+        }
+        val previousIndex = findPreviousAllowedTrackIndex(currentTracks.indexOfFirst { it.id == currentTrackId })
+        if (previousIndex == null) {
+            seekTo(0L)
+            return
+        }
+        if (!canManuallyChangeTrack(currentTracks[previousIndex].id)) return
+        playTrackAtIndex(previousIndex)
     }
 
+    private fun findPreviousAllowedTrackIndex(currentIndex: Int): Int? {
+        if (currentIndex < 0) return null
+        val earlier = (currentIndex - 1 downTo 0).firstOrNull { !blacklistManager.isBlocked(currentTracks[it]) }
+        if (earlier != null || _repeatMode.value != Player.REPEAT_MODE_ALL) return earlier
+        return (currentTracks.lastIndex downTo currentIndex + 1).firstOrNull { !blacklistManager.isBlocked(currentTracks[it]) }
+    }
 
     private var originalUnshuffledTracks: List<TrackEntity>? = null
 
